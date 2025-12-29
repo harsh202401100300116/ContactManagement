@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Contact Management</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+        input {
+            margin: 5px;
+            padding: 6px;
+        }
+        button {
+            margin: 5px;
+            padding: 6px 10px;
+            cursor: pointer;
+        }
+        table {
+            border-collapse: collapse;
+            margin-top: 20px;
+            width: 100%;
+        }
+        th, td {
+            border: 1px solid black;
+            padding: 8px;
+            text-align: center;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2>Contact Management App</h2>
+
+<!-- ===== FORM ===== -->
+<input type="hidden" id="id">
+
+<input type="text" id="name" placeholder="Name">
+<input type="text" id="phone" placeholder="Phone">
+<input type="email" id="email" placeholder="Email">
+
+<br>
+
+<button onclick="addContact()">Add Contact</button>
+<button onclick="updateContact()">Update Contact</button>
+<button onclick="clearForm()">Clear</button>
+
+<hr>
+
+<!-- ===== CONTACT LIST ===== -->
+<h3>All Contacts</h3>
+<button onclick="loadContacts()">Refresh</button>
+
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Phone</th>
+        <th>Email</th>
+        <th>Action</th>
+    </tr>
+    </thead>
+    <tbody id="contactTable"></tbody>
+</table>
+
+<script>
+    // Base API URL (same server)
+    const apiUrl = "/contacts";
+
+    // ===== GET =====
+    function loadContacts() {
+        fetch(apiUrl)
+            .then(response => response.json())
+            .then(data => {
+                const table = document.getElementById("contactTable");
+                table.innerHTML = "";
+
+                data.forEach(c => {
+                    table.innerHTML += `
+                        <tr>
+                            <td>${c.id}</td>
+                            <td>${c.name}</td>
+                            <td>${c.phone}</td>
+                            <td>${c.email}</td>
+                            <td>
+                                <button onclick="editContact(${c.id}, '${c.name}', '${c.phone}', '${c.email}')">Edit</button>
+                                <button onclick="deleteContact(${c.id})">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            })
+            .catch(err => console.error("GET error:", err));
+    }
+
+    // ===== POST =====
+    function addContact() {
+        fetch(apiUrl, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name: document.getElementById("name").value,
+                phone: document.getElementById("phone").value,
+                email: document.getElementById("email").value
+            })
+        })
+        .then(response => {
+            if (!response.ok) throw new Error("POST failed");
+            return response.json();
+        })
+        .then(() => {
+            clearForm();
+            loadContacts();
+        })
+        .catch(err => console.error("POST error:", err));
+    }
+
+    // ===== PUT =====
+    function updateContact() {
+        const contactId = document.getElementById("id").value;
+
+        if (!contactId) {
+            alert("Please select a contact to update");
+            return;
+        }
+
+        fetch(`${apiUrl}/${contactId}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name: document.getElementById("name").value,
+                phone: document.getElementById("phone").value,
+                email: document.getElementById("email").value
+            })
+        })
+        .then(response => {
+            if (!response.ok) throw new Error("PUT failed");
+            return response.json();
+        })
+        .then(() => {
+            clearForm();
+            loadContacts();
+        })
+        .catch(err => console.error("PUT error:", err));
+    }
+
+    // ===== DELETE =====
+    function deleteContact(id) {
+        fetch(`${apiUrl}/${id}`, {
+            method: "DELETE"
+        })
+        .then(() => loadContacts())
+        .catch(err => console.error("DELETE error:", err));
+    }
+
+    // ===== EDIT (frontend only) =====
+    function editContact(i, n, p, e) {
+        document.getElementById("id").value = i;
+        document.getElementById("name").value = n;
+        document.getElementById("phone").value = p;
+        document.getElementById("email").value = e;
+    }
+
+    // ===== CLEAR FORM =====
+    function clearForm() {
+        document.getElementById("id").value = "";
+        document.getElementById("name").value = "";
+        document.getElementById("phone").value = "";
+        document.getElementById("email").value = "";
+    }
+
+    // Load data on page load
+    loadContacts();
+</script>
+
+</body>
+</html>
